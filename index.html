@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>ASCII Fishing БЕТА-СЕЗОН 1 — Река Подкумок</title>
+    <style>
+        body { background:#0a0f14; color:#c9d1d9; font-family:'Courier New',monospace; display:flex; flex-direction:column; align-items:center; margin:0; padding:10px; }
+        h1 { color:#58a6ff; margin:5px 0; font-size:18px; }
+        .beta { color:#ff6b6b; font-size:11px; animation:blink 1s infinite; }
+        @keyframes blink { 50%{opacity:0.5;} }
+        #game { display:flex; gap:15px; flex-wrap:wrap; justify-content:center; }
+        #map-wrapper { display:flex; flex-direction:column; align-items:center; }
+        #catch-panel { background:#161b22; border:2px solid #30363d; padding:8px 15px; margin-bottom:5px; font-size:14px; width:100%; box-sizing:border-box; text-align:center; min-height:40px; display:flex; align-items:center; justify-content:center; gap:10px; }
+        #info-bar { background:#161b22; border:1px solid #30363d; padding:8px 15px; margin-bottom:3px; font-size:13px; display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+        #map-title { background:#161b22; border:1px solid #30363d; padding:5px 20px; font-size:14px; color:#58a6ff; margin-bottom:3px; text-align:center; }
+        #map-outer { display:flex; border:2px solid #58a6ff; background:#0d1117; }
+        #y-axis { padding:3px 5px; font-size:10px; text-align:right; white-space:pre; line-height:1.15; color:#8b949e; min-width:22px; }
+        #map-container { white-space:pre; line-height:1.15; font-size:15px; padding:4px 6px; }
+        #x-axis { padding:3px 6px; font-size:10px; text-align:center; color:#8b949e; white-space:pre; }
+        #panel { background:#161b22; border:2px solid #30363d; padding:12px; width:380px; font-size:13px; max-height:600px; overflow-y:auto; }
+        button { background:#21262d; color:#c9d1d9; border:1px solid #30363d; padding:4px 8px; cursor:pointer; margin:2px; font-family:'Courier New',monospace; font-size:12px; }
+        button:hover { background:#30363d }
+        .highlight { color:#3fb950 }
+        .warn { color:#f85149 }
+        .gold { color:#ffd93d; }
+        hr { border-color:#30363d; margin:5px 0; }
+        .modal-overlay { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:100; justify-content:center; align-items:center; }
+        .modal-overlay.active { display:flex; }
+        .modal { background:#161b22; border:2px solid #58a6ff; padding:20px; max-width:550px; max-height:80vh; overflow-y:auto; font-size:13px; }
+        .modal h2 { color:#58a6ff; margin:0 0 12px 0; font-size:16px; }
+        .tab-bar { display:flex; flex-wrap:wrap; gap:3px; margin-bottom:8px; }
+        button.active-tab { background:#58a6ff; color:#0d1117; font-weight:bold; }
+        select { background:#0d1117; color:#c9d1d9; border:1px solid #30363d; padding:3px; font-family:'Courier New',monospace; font-size:12px; margin:2px 0; width:100%; }
+        input { background:#0d1117; color:#ffd93d; border:1px solid #58a6ff; padding:5px 8px; font-family:'Courier New',monospace; font-size:13px; width:200px; }
+        .qty-btn { background:#30363d; border:1px solid #58a6ff; color:#58a6ff; padding:2px 8px; font-size:14px; cursor:pointer; margin:0 3px; }
+        .qty-btn:hover { background:#58a6ff; color:#0d1117; }
+        .qty-display { display:inline-block; min-width:25px; text-align:center; color:#ffd93d; font-weight:bold; font-size:14px; }
+        .buy-btn { background:#238636; color:white; border:1px solid #3fb950; padding:5px 12px; font-weight:bold; cursor:pointer; font-size:12px; }
+        .save-btn { background:#1f6feb; color:white; border:1px solid #58a6ff; padding:5px 12px; font-size:12px; }
+        .trophy-bronze { color:#cd7f32; }
+        .trophy-silver { color:#c0c0c0; }
+        .trophy-gold { color:#ffd700; }
+        .xp-bar { background:#1a1a1a; border:1px solid #30363d; height:8px; margin:2px 0; border-radius:4px; overflow:hidden; }
+        .xp-fill { background:#58a6ff; height:100%; transition:width 0.5s; }
+    </style>
+</head>
+<body>
+    <h1>🎣 ASCII FISHING <span class="beta">БЕТА-СЕЗОН 1</span></h1>
+    <p>A/Ф D/В — ходьба | ПРОБЕЛ — заброс | Q/Й глуб− E/У глуб+ | TAB — наживка | E/У у зданий — вход | S/Ы L/Д — сохр/загр</p>
+    <div id="game">
+        <div id="map-wrapper">
+            <div id="catch-panel">
+                <span>👤 Ур.<b id="level-display">1</b> <span style="font-size:9px;" id="xp-display">0/100 XP</span></span>
+                <span style="color:#555;">|</span>
+                <b>🎯 УЛОВ: </b><span id="fish-info-display" style="font-size:13px;">Нажми ПРОБЕЛ</span>
+            </div>
+            <div id="info-bar">
+                <span>📍X:<b id="coords">10</b></span>
+                <span>🎯Глуб:<b id="depth-display">3</b>м</span>
+                <span>💰<b id="money">500</b>₽</span>
+                <span>⚡<b id="stamina">100</b>%</span>
+                <span>📦<b id="catch-count">0</b>шт</span>
+                <span>🎣<b id="rod-name-top">Маховое</b></span>
+                <span>🪱<b id="bait-name-top">червь</b></span>
+                <span>🏆<b id="trophy-count">0</b></span>
+            </div>
+            <div id="map-title">🏞️ РЕКА ПОДКУМОК — нажми E/У у зданий для входа</div>
+            <div id="map-outer">
+                <div id="y-axis"></div>
+                <div><div id="map-container"></div><div id="x-axis"></div></div>
+            </div>
+        </div>
+        <div id="panel">
+            <button onclick="eatFood()">🍞 Еда (+30)</button>
+            <button class="save-btn" onclick="saveGame()">💾 Сохранить</button>
+            <button class="load-btn" onclick="loadGame()">📂 Загрузить</button>
+            <hr>
+            <b>📊 УРОВЕНЬ <span id="level-panel">1</span></b>
+            <div class="xp-bar"><div class="xp-fill" id="xp-bar-fill" style="width:0%;"></div></div>
+            <span style="font-size:10px;" id="xp-panel">0/100 XP</span>
+            <div style="font-size:10px;color:#888;">Бонус: +<span id="level-bonus">0</span>% к цене рыбы</div>
+            <hr>
+            <b>🏆 ТРОФЕИ:</b> <span id="trophy-panel" style="font-size:10px;">Нет</span>
+            <hr>
+            <b>🎯 ГЛУБИНА</b>
+            <div style="text-align:center;margin:5px 0;">
+                <button onclick="changeTargetDepth(-1)">− (Q)</button>
+                <span class="qty-display" id="target-depth-display">3</span> м
+                <button onclick="changeTargetDepth(1)">+ (E)</button>
+            </div>
+            <hr>
+            <b>🔧 ОСНАСТКА</b>
+            <select id="rig-slot" onchange="updateRigSelect()"><option value="">-- Слот --</option></select>
+            <select id="rig-item"><option value="">-- Деталь --</option></select>
+            <button onclick="equipGear()">Установить</button>
+            <button onclick="unequipGear()">Снять</button>
+            <div id="rig-msg" style="font-size:11px;"></div>
+            <div style="font-size:11px;" id="rod-stats"></div>
+            <hr>
+            <b>🎣 УДИЛИЩА:</b> <select id="rod-select" onchange="equipRod(this.value)"><option>Маховое</option></select>
+            <b>🪱 НАЖИВКА:</b> <select id="bait-select" onchange="selectBait(this.value)"><option>--</option></select>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="shop-modal"><div class="modal"><h2>🏪 МАГАЗИН (M)</h2><div class="tab-bar" id="shop-tabs"><button class="active-tab" onclick="setShopTab('bait')">🪱Наживки</button><button onclick="setShopTab('lure')">🎣Приманки</button><button onclick="setShopTab('reel')">🔧Катушки</button><button onclick="setShopTab('line')">🧵Лески</button><button onclick="setShopTab('hook')">🪝Крючки</button><button onclick="setShopTab('float')">🎈Поплавки</button><button onclick="setShopTab('rod')">🎣Удилища</button><button onclick="setShopTab('other')">🍞Прочее</button></div><div id="shop-items-container"></div><div style="margin:5px 0;">Кол-во: <button class="qty-btn" onclick="changeQty(-1)">−</button><span class="qty-display" id="shop-qty">1</span><button class="qty-btn" onclick="changeQty(1)">+</button></div><div style="font-size:11px;">Цена/шт: <span id="shop-unit">0</span>₽ | Итого: <span id="shop-total" style="color:#ffd93d;">0</span>₽</div><button class="buy-btn" onclick="buyItem()">Купить <span id="buy-qty">1</span> шт.</button><div id="shop-msg" style="font-size:11px;margin-top:5px;"></div><br><button onclick="closeModal()">❌ Закрыть</button></div></div>
+    <div class="modal-overlay" id="market-modal"><div class="modal"><h2>🏬 РЫНОК (P)</h2><div id="market-fish-list" style="font-size:12px;"></div><button class="buy-btn" onclick="sellAllFish()">🐟 Продать весь улов</button><div id="market-msg" style="font-size:11px;margin-top:5px;"></div><br><button onclick="closeModal()">❌ Закрыть</button></div></div>
+    <div class="modal-overlay" id="admin-modal"><div class="modal"><h2>🏛️ АДМИНИСТРАЦИЯ (A)</h2><div class="tab-bar" id="admin-tabs"><button class="active-tab" onclick="setAdminTab('promo')">🎫 Промокоды</button><button onclick="setAdminTab('season')">🎫 БЕТА-Сезон</button><button onclick="setAdminTab('profile')">👤 Профиль</button><button onclick="setAdminTab('achieve')">🏆 Достижения</button></div><div id="admin-content"></div><br><button onclick="closeModal()">❌ Закрыть</button></div></div>
+
+    <script>
+        const MAP_W=70, MAP_H=20, WATER_Y=8, SAVE_KEY='ascii_fishing_beta1';
+        let playerX=10, money=500, stamina=100, caughtFish=[], foodCount=2, selectedBaitIndex=0;
+        let castDepth=0, isCasting=false, shopQty=1, selectedShopIdx=-1, shopTab='bait', adminTab='promo';
+        let targetDepth=3;
+        let stats={totalFish:0,totalMoney:0,promoUsed:[],seasonClaimed:[],fishTypes:{},biggestFish:0,totalSold:0,xp:0,level:1,trophies:{}};
+
+        // Уровни: XP для каждого уровня и бонус к цене
+        function getXPForLevel(lv){return lv*100+lv*lv*10;}
+        function getLevelBonus(lv){return lv*2;}
+
+        // Трофейные веса рыб
+        const trophyWeights={
+            'усач':{bronze:1.5,silver:2.2,gold:2.8},
+            'голавль':{bronze:1.2,silver:1.8,gold:2.3},
+            'плотва':{bronze:0.5,silver:0.8,gold:1.0},
+            'пескарь':{bronze:0.1,silver:0.15,gold:0.2},
+            'краснопёрка':{bronze:0.3,silver:0.5,gold:0.7},
+            'карась':{bronze:1.0,silver:1.5,gold:1.9},
+            'форель':{bronze:0.7,silver:1.1,gold:1.4},
+            'окунь':{bronze:0.5,silver:0.9,gold:1.2},
+            'лягушка':{bronze:0.03,silver:0.04,gold:0.05},
+            'моллюск':{bronze:0.05,silver:0.07,gold:0.1}
+        };
+
+        const seasonRewards=[
+            {fish:5,reward:'100₽',action:()=>{money+=100;},id:'s5'},{fish:10,reward:'20 червей',action:()=>{for(let i=0;i<20;i++)playerBaits.push({name:'червь',type:'bait'});},id:'s10'},{fish:15,reward:'Прикормка ×5',action:()=>{},id:'s15'},{fish:25,reward:'Катушка профи',action:()=>{if(!gearInv['Катушка профи'])gearInv['Катушка профи']={type:'reel',bonus:20,count:0};gearInv['Катушка профи'].count++;},id:'s25'},{fish:35,reward:'Леска 0.4мм',action:()=>{if(!gearInv['Леска 0.4мм'])gearInv['Леска 0.4мм']={type:'line',bonus:12,count:0};gearInv['Леска 0.4мм'].count++;},id:'s35'},{fish:50,reward:'Спиннинг',action:()=>{let r=rodDefs.find(r=>r.id==='spin');if(r)r.owned=true;},id:'s50'},{fish:75,reward:'Крючки №10',action:()=>{if(!gearInv['Крючки №10'])gearInv['Крючки №10']={type:'hook',bonus:12,count:0};gearInv['Крючки №10'].count+=3;},id:'s75'},{fish:100,reward:'5000₽',action:()=>{money+=5000;},id:'s100'},{fish:150,reward:'Катушка элит',action:()=>{if(!gearInv['Катушка элит'])gearInv['Катушка элит']={type:'reel',bonus:40,count:0};gearInv['Катушка элит'].count++;},id:'s150'},{fish:200,reward:'Фидер',action:()=>{let r=rodDefs.find(r=>r.id==='fider');if(r)r.owned=true;},id:'s200'},{fish:300,reward:'10000₽',action:()=>{money+=10000;},id:'s300'},{fish:500,reward:'Карповое удилище',action:()=>{let r=rodDefs.find(r=>r.id==='karp');if(r)r.owned=true;},id:'s500'}];
+
+        const achievements=[
+            {id:'a1',name:'Первая рыба',desc:'Поймать 1 рыбу',check:()=>stats.totalFish>=1},{id:'a2',name:'Начинающий',desc:'10 рыб',check:()=>stats.totalFish>=10},{id:'a3',name:'Опытный',desc:'50 рыб',check:()=>stats.totalFish>=50},{id:'a4',name:'Профи',desc:'100 рыб',check:()=>stats.totalFish>=100},{id:'a5',name:'Мастер',desc:'250 рыб',check:()=>stats.totalFish>=250},{id:'a6',name:'Легенда',desc:'500 рыб',check:()=>stats.totalFish>=500},{id:'a7',name:'Прибыль',desc:'Продать на 500₽',check:()=>stats.totalMoney>=500},{id:'a8',name:'Бизнесмен',desc:'Продать на 5000₽',check:()=>stats.totalMoney>=5000},{id:'a9',name:'Магнат',desc:'Продать на 25000₽',check:()=>stats.totalMoney>=25000},{id:'a10',name:'Коллекционер',desc:'3 удилища',check:()=>rodDefs.filter(r=>r.owned).length>=3},{id:'a11',name:'Арсенал',desc:'6 удилищ',check:()=>rodDefs.filter(r=>r.owned).length>=6},{id:'a12',name:'Трофей',desc:'Рекорд >2кг',check:()=>stats.biggestFish>=2},{id:'a13',name:'Гигант',desc:'Рекорд >5кг',check:()=>stats.biggestFish>=5},{id:'a14',name:'Разнообразие',desc:'5 видов',check:()=>Object.keys(stats.fishTypes).length>=5},{id:'a15',name:'Ихтиолог',desc:'Все 10 видов',check:()=>Object.keys(stats.fishTypes).length>=10}];
+
+        let rodDefs=[
+            {id:'maxovoe',name:'Маховое',tags:['П','К'],length:5,strength:100,sens:5,price:0,owned:true,equipped:true},{id:'bolonskoe',name:'Болонское',tags:['П','К'],length:6,strength:120,sens:6,price:800,owned:false,equipped:false},{id:'spin',name:'Спиннинг',tags:['С'],length:2.7,strength:150,sens:8,price:1500,owned:false,equipped:false},{id:'fider',name:'Фидер',tags:['Д'],length:3.9,strength:200,sens:9,price:2000,owned:false,equipped:false},{id:'karp',name:'Карповое',tags:['П','К','С'],length:3.6,strength:250,sens:7,price:3500,owned:false,equipped:false},{id:'zimn',name:'Зимнее',tags:['П','К','С'],length:0.6,strength:80,sens:4,price:600,owned:false,equipped:false}];
+        let rodRigs={}; rodDefs.forEach(r=>rodRigs[r.id]={reel:null,line:null,hook:null,float:null});
+
+        let gearInv={
+            'Катушка простая':{type:'reel',bonus:5,count:1},'Катушка средняя':{type:'reel',bonus:10,count:0},'Катушка хорошая':{type:'reel',bonus:15,count:0},'Катушка профи':{type:'reel',bonus:20,count:0},'Катушка премиум':{type:'reel',bonus:30,count:0},'Катушка элит':{type:'reel',bonus:40,count:0},'Леска 0.1мм':{type:'line',bonus:2,count:1},'Леска 0.2мм':{type:'line',bonus:5,count:0},'Леска 0.3мм':{type:'line',bonus:8,count:0},'Леска 0.4мм':{type:'line',bonus:12,count:0},'Леска 0.6мм':{type:'line',bonus:18,count:0},'Леска 1.0мм':{type:'line',bonus:25,count:0},'Крючки №1':{type:'hook',bonus:1,count:1},'Крючки №3':{type:'hook',bonus:3,count:0},'Крючки №5':{type:'hook',bonus:5,count:0},'Крючки №7':{type:'hook',bonus:8,count:0},'Крючки №10':{type:'hook',bonus:12,count:0},'Крючки №12':{type:'hook',bonus:15,count:0},'Поплавок лёгкий':{type:'float',bonus:3,count:1},'Поплавок средний':{type:'float',bonus:6,count:0},'Поплавок тяжёлый':{type:'float',bonus:10,count:0},'Поплавок дальний':{type:'float',bonus:14,count:0},'Поплавок точный':{type:'float',bonus:18,count:0},'Поплавок профи':{type:'float',bonus:22,count:0}};
+        let playerBaits=[{name:'червь',type:'bait'},{name:'хлеб',type:'bait'}];
+
+        const promoCodes={'FISH500':{reward:500,msg:'+500₽!'},'BETA1':{reward:1000,msg:'+1000₽ бета-тестер!'},'LUCKY':{msg:'10 червей!',bait:{name:'червь',count:10}},'TROPHY':{msg:'Трофейная катушка!',gear:'Катушка элит'}};
+
+        const fishData={
+            'усач':{sector:[40,50],baits:['сыр','колбаса'],weight:[0.5,3],price:450,depth:[2,6]},'голавль':{sector:[35,45],baits:['блесна','мушка','воблер'],weight:[0.3,2.5],price:380,depth:[1,5]},'плотва':{sector:[20,32],baits:['червь','хлеб'],weight:[0.1,1],price:120,depth:[1,4]},'пескарь':{sector:[8,20],baits:['червь','мотыль'],weight:[0.05,0.2],price:200,depth:[0,3]},'краснопёрка':{sector:[25,35],baits:['червь'],weight:[0.1,0.8],price:150,depth:[0,3]},'карась':{sector:[15,28],baits:['червь','хлеб','кукуруза'],weight:[0.2,2],price:180,depth:[1,5]},'форель':{sector:[15,25],baits:['червь','лук','силикон'],weight:[0.3,1.5],price:950,depth:[3,7]},'окунь':{sector:[30,45],baits:['блесна','мушка','червь','поппер'],weight:[0.1,1.2],price:280,depth:[1,6]},'лягушка':{sector:[0,69],baits:[],weight:[0.02,0.05],price:5,depth:[0,2]},'моллюск':{sector:[0,69],baits:[],weight:[0.03,0.1],price:10,depth:[6,9]}};
+        const locs={shop:5,market:60,admin:35,base:0};
+
+        const shopData={
+            bait:[{name:'Червь',price:30,type:'bait',baitName:'червь'},{name:'Хлеб',price:10,type:'bait',baitName:'хлеб'},{name:'Сыр',price:50,type:'bait',baitName:'сыр'},{name:'Колбаса',price:60,type:'bait',baitName:'колбаса'},{name:'Мотыль',price:40,type:'bait',baitName:'мотыль'},{name:'Кукуруза',price:20,type:'bait',baitName:'кукуруза'},{name:'Лук',price:15,type:'bait',baitName:'лук'}],
+            lure:[{name:'Блесна',price:150,type:'lure',baitName:'блесна'},{name:'Мушка',price:120,type:'lure',baitName:'мушка'},{name:'Воблер',price:250,type:'lure',baitName:'воблер'},{name:'Поппер',price:200,type:'lure',baitName:'поппер'},{name:'Силикон',price:100,type:'lure',baitName:'силикон'}],
+            reel:[{name:'Катушка простая',price:200,type:'gear',gearName:'Катушка простая'},{name:'Катушка средняя',price:500,type:'gear',gearName:'Катушка средняя'},{name:'Катушка хорошая',price:1000,type:'gear',gearName:'Катушка хорошая'},{name:'Катушка профи',price:2000,type:'gear',gearName:'Катушка профи'},{name:'Катушка премиум',price:4000,type:'gear',gearName:'Катушка премиум'},{name:'Катушка элит',price:8000,type:'gear',gearName:'Катушка элит'}],
+            line:[{name:'Леска 0.1мм',price:50},{name:'Леска 0.2мм',price:120},{name:'Леска 0.3мм',price:250},{name:'Леска 0.4мм',price:400},{name:'Леска 0.6мм',price:700},{name:'Леска 1.0мм',price:1200}].map(i=>({...i,type:'gear',gearName:i.name})),
+            hook:[{name:'Крючки №1',price:30},{name:'Крючки №3',price:60},{name:'Крючки №5',price:100},{name:'Крючки №7',price:180},{name:'Крючки №10',price:300},{name:'Крючки №12',price:500}].map(i=>({...i,type:'gear',gearName:i.name})),
+            float:[{name:'Поплавок лёгкий',price:40},{name:'Поплавок средний',price:100},{name:'Поплавок тяжёлый',price:200},{name:'Поплавок дальний',price:350},{name:'Поплавок точный',price:600},{name:'Поплавок профи',price:1000}].map(i=>({...i,type:'gear',gearName:i.name})),
+            rod:[],other:[{name:'Еда',price:50,type:'food'},{name:'Прикормка',price:80,type:'feed'}]
+        };
+
+        // Cookie-сохранение
+        function setCookie(name,value,days){let d=new Date();d.setTime(d.getTime()+days*86400000);document.cookie=name+'='+encodeURIComponent(value)+';expires='+d.toUTCString()+';path=/';}
+        function getCookie(name){let v=document.cookie.match('(^|;) ?'+name+'=([^;]*)(;|$)');return v?v[2]:null;}
+        function saveGame(){
+            let d={playerX,money,stamina,caughtFish,foodCount,selectedBaitIndex,targetDepth,stats,rodDefs:rodDefs.map(r=>({id:r.id,owned:r.owned,equipped:r.equipped})),rodRigs,gearInv,playerBaits};
+            let js=JSON.stringify(d);
+            localStorage.setItem(SAVE_KEY,js);
+            setCookie('ascii_fish_save',js,365);
+            setFishInfo('💾 Сохранено (cookie+localStorage)',true);
+        }
+        function loadGame(){
+            let raw=localStorage.getItem(SAVE_KEY)||getCookie('ascii_fish_save');
+            if(!raw){setFishInfo('Нет сохранения!',false);return;}
+            try{
+                let d=JSON.parse(decodeURIComponent(raw));
+                playerX=d.playerX;money=d.money;stamina=d.stamina;caughtFish=d.caughtFish||[];foodCount=d.foodCount||0;selectedBaitIndex=d.selectedBaitIndex||0;targetDepth=d.targetDepth||3;
+                stats=d.stats||{totalFish:0,totalMoney:0,promoUsed:[],seasonClaimed:[],fishTypes:{},biggestFish:0,totalSold:0,xp:0,level:1,trophies:{}};
+                if(d.rodDefs)d.rodDefs.forEach(sr=>{let r=rodDefs.find(r=>r.id===sr.id);if(r){r.owned=sr.owned;r.equipped=sr.equipped;}});
+                if(d.rodRigs)rodRigs=d.rodRigs;if(d.gearInv)gearInv=d.gearInv;if(d.playerBaits)playerBaits=d.playerBaits;
+                setFishInfo('📂 Загружено!',true);
+            }catch(e){setFishInfo('Ошибка загрузки!',false);}
+            updateUI();drawMap();
+        }
+        setInterval(saveGame,60000);
+
+        function addXP(amount){
+            stats.xp+=amount;
+            while(stats.xp>=getXPForLevel(stats.level)){
+                stats.xp-=getXPForLevel(stats.level);
+                stats.level++;
+                setFishInfo('🎉 УРОВЕНЬ '+stats.level+'! Бонус к цене: +'+getLevelBonus(stats.level)+'%',true);
+            }
+        }
+
+        function setFishInfo(msg,isGood){
+            let el=document.getElementById('fish-info-display');
+            el.innerHTML=msg;
+            if(isGood)el.style.color='#3fb950';
+            else el.style.color='#f85149';
+            setTimeout(()=>el.style.color='#c9d1d9',2000);
+        }
+
+        function getEquippedRod(){return rodDefs.find(r=>r.equipped)||rodDefs.find(r=>r.owned)||rodDefs[0];}
+        function getRodStats(){let rod=getEquippedRod(),rig=rodRigs[rod.id],bonus=0;['reel','line','hook','float'].forEach(s=>{if(rig[s]&&gearInv[rig[s]])bonus+=gearInv[rig[s]].bonus;});return{strength:rod.strength+bonus,sens:rod.sens+Math.floor(bonus/2),length:rod.length};}
+        function getCurrentBait(){if(playerBaits.length===0)return null;if(selectedBaitIndex>=playerBaits.length)selectedBaitIndex=playerBaits.length-1;if(selectedBaitIndex<0)selectedBaitIndex=0;return playerBaits[selectedBaitIndex];}
+
+        function changeTargetDepth(delta){if(document.querySelector('.modal-overlay.active'))return;targetDepth+=delta;if(targetDepth<1)targetDepth=1;let max=Math.min(getRodStats().length+1,MAP_H-WATER_Y);if(targetDepth>max)targetDepth=max;updateUI();drawMap();}
+        function openModal(id){document.querySelectorAll('.modal-overlay').forEach(m=>m.classList.remove('active'));document.getElementById(id).classList.add('active');if(id==='shop-modal')updateShopUI();if(id==='market-modal')updateMarketUI();if(id==='admin-modal')updateAdminUI();}
+        function closeModal(){document.querySelectorAll('.modal-overlay').forEach(m=>m.classList.remove('active'));}
+        function interact(){if(Math.abs(playerX-locs.shop)<=1)openModal('shop-modal');else if(Math.abs(playerX-locs.market)<=2)openModal('market-modal');else if(Math.abs(playerX-locs.admin)<=2)openModal('admin-modal');}
+
+        function setAdminTab(tab){adminTab=tab;updateAdminUI();}
+        function updateAdminUI(){
+            let content='';let tabs=document.querySelectorAll('#admin-tabs button');tabs.forEach(b=>b.classList.remove('active-tab'));
+            if(adminTab==='promo'){tabs[0].classList.add('active-tab');content='<b>🎫 Промокод:</b><br><input id="promo-input" placeholder="Код..."><button onclick="usePromo()" style="margin-left:5px;">Ок</button><div id="promo-msg" style="font-size:11px;margin-top:5px;"></div>';}
+            else if(adminTab==='season'){tabs[1].classList.add('active-tab');content='<b>🎫 БЕТА-СЕЗОН 1</b><br><span style="font-size:10px;">Поймано: <b>'+stats.totalFish+'</b> рыб</span><br>';seasonRewards.forEach(r=>{let c=stats.seasonClaimed.includes(r.id),a=stats.totalFish>=r.fish&&!c,cls=c?'claimed':(a?'available':'locked'),btn=a?` <button onclick="claimSeasonReward('${r.id}')" style="font-size:9px;">Забрать</button>`:'';content+=`<div style="padding:2px 5px;margin:2px 0;font-size:10px;${c?'background:#1a3a1a;color:#3fb950;':a?'background:#1a2a3a;color:#58a6ff;':'background:#1a1a1a;color:#666;'}">🐟 ${r.fish} — ${r.reward}${btn}</div>`;});}
+            else if(adminTab==='profile'){tabs[2].classList.add('active-tab');let ach=achievements.filter(a=>a.check()).length;content='<b>👤 ПРОФИЛЬ</b><br>⭐ Уровень: <b>'+stats.level+'</b> ('+stats.xp+'/'+getXPForLevel(stats.level)+' XP)<br>💰 Деньги: <span class="gold">'+money+'₽</span><br>🐟 Поймано: <b>'+stats.totalFish+'</b><br>💵 Продано: <b>'+stats.totalMoney+'₽</b><br>🎣 Удилищ: <b>'+rodDefs.filter(r=>r.owned).length+'/6</b><br>🐠 Видов: <b>'+Object.keys(stats.fishTypes).length+'/10</b><br>⚖ Рекорд: <b>'+(stats.biggestFish||0).toFixed(2)+'кг</b><br>🏆 Достижений: <b>'+ach+'/'+achievements.length+'</b>';}
+            else if(adminTab==='achieve'){tabs[3].classList.add('active-tab');content='<b>🏆 ДОСТИЖЕНИЯ</b><br>';achievements.forEach(a=>{let d=a.check();content+='<div style="padding:2px 5px;font-size:10px;'+(d?'background:#1a3a1a;color:#3fb950;':'background:#1a1a1a;color:#666;')+'">'+(d?'✅':'🔒')+' '+a.name+' — '+a.desc+'</div>';});}
+            document.getElementById('admin-content').innerHTML=content;
+        }
+
+        function claimSeasonReward(id){let r=seasonRewards.find(r=>r.id===id);if(!r||stats.seasonClaimed.includes(id)||stats.totalFish<r.fish)return;stats.seasonClaimed.push(id);r.action();setFishInfo('🎫 '+r.reward,true);updateUI();updateAdminUI();}
+        function usePromo(){let input=document.getElementById('promo-input'),msg=document.getElementById('promo-msg');if(!input)return;let code=input.value.trim().toUpperCase();if(!code){msg.innerHTML='<span class="warn">Введи код!</span>';return;}if(stats.promoUsed.includes(code)){msg.innerHTML='<span class="warn">Уже использован!</span>';return;}let p=promoCodes[code];if(!p){msg.innerHTML='<span class="warn">Неверный код!</span>';return;}stats.promoUsed.push(code);if(p.reward)money+=p.reward;if(p.gear){if(!gearInv[p.gear])gearInv[p.gear]={type:'reel',bonus:40,count:0};gearInv[p.gear].count++;}if(p.bait)for(let i=0;i<p.bait.count;i++)playerBaits.push({name:p.bait.name,type:'bait'});msg.innerHTML='<span class="highlight">'+p.msg+'</span>';setFishInfo('🎫 '+p.msg,true);updateUI();updateAdminUI();}
+        function updateMarketUI(){let html='';if(caughtFish.length===0)html='<span class="warn">Нет улова.</span>';else{let s={};caughtFish.forEach(f=>{let k=f.name;if(!s[k])s[k]={count:0,total:0};s[k].count++;s[k].total+=f.price;});html+='<table style="width:100%;">';for(let[n,d]of Object.entries(s))html+=`<tr><td>${n}</td><td>×${d.count}</td><td style="color:#ffd93d;">${d.total}₽</td></tr>`;html+='</table><b>Итого: <span class="gold">'+caughtFish.reduce((a,f)=>a+f.price,0)+'₽</span></b>';}document.getElementById('market-fish-list').innerHTML=html;}
+
+        function drawMap(){
+            let g=[];for(let y=0;y<MAP_H;y++){g[y]=[];for(let x=0;x<MAP_W;x++)g[y][x]={char:' ',color:'#1a1a2e'};}
+            for(let y=0;y<WATER_Y-1;y++)for(let x=0;x<MAP_W;x++)g[y][x]={char:'.',color:'#555'};
+            for(let x=0;x<MAP_W;x++)g[WATER_Y-1][x]={char:'_',color:'#6b8e23'};
+            for(let y=WATER_Y;y<MAP_H;y++)for(let x=0;x<MAP_W;x++)g[y][x]={char:'~',color:'#4a90d9'};
+            let py=WATER_Y-2;
+            g[py][locs.shop]={char:'M',color:'#f0a500'};g[py][locs.market]={char:'P',color:'#c9a243'};g[py][locs.admin]={char:'A',color:'#ff69b4'};g[py][locs.base]={char:'B',color:'#aaa'};
+            g[WATER_Y-1][playerX]={char:'@',color:'#ffdd44'};
+            if(!isCasting||castDepth===0){let fy=WATER_Y+targetDepth-1;if(fy<MAP_H&&fy>=WATER_Y){for(let d=0;d<targetDepth;d++){let ly=WATER_Y+d;if(ly<MAP_H)g[ly][Math.min(playerX+1,MAP_W-1)]={char:'|',color:'#666'};}g[fy][Math.min(playerX+1,MAP_W-1)]={char:'o',color:'#888'};}}
+            if(castDepth>0){for(let d=0;d<castDepth;d++){let ly=WATER_Y+d;if(ly<MAP_H)g[ly][playerX]={char:'|',color:'#ccc'};}let fy=WATER_Y+castDepth-1;if(fy<MAP_H)g[fy][playerX]={char:'O',color:'#ff4444'};}
+            let html='';for(let y=0;y<MAP_H;y++){let line='';for(let x=0;x<MAP_W;x++){let c=g[y][x];line+=`<span style="color:${c.color}">${c.char}</span>`;}html+=line+'<br>';}
+            document.getElementById('map-container').innerHTML=html;
+            let yAxis='';for(let y=0;y<MAP_H;y++){if(y===WATER_Y-1)yAxis+='<span style="color:#ffd93d;">0</span>\n';else if(y>=WATER_Y)yAxis+='<span style="color:#58a6ff;">'+(y-WATER_Y+1)+'</span>\n';else yAxis+=' \n';}
+            document.getElementById('y-axis').innerHTML=yAxis;
+            let xAxis='';for(let x=0;x<MAP_W;x++){if(x%10===0)xAxis+='<span style="color:#58a6ff;">'+String(x).padStart(2,' ')+'</span>';else if(x%5===0)xAxis+='<span style="color:#444;">|</span> ';else xAxis+=' ';}
+            document.getElementById('x-axis').innerHTML=xAxis;
+        }
+
+        function setShopTab(tab){shopTab=tab;shopQty=1;selectedShopIdx=-1;document.getElementById('shop-qty').textContent='1';updateShopUI();}
+        function getShopItemsForTab(){if(shopTab==='rod')return rodDefs.filter(r=>!r.owned).map(r=>({name:r.name,price:r.price,type:'rod',rodId:r.id}));return shopData[shopTab]||[];}
+        function updateShopUI(){
+            let items=getShopItemsForTab();
+            document.getElementById('shop-items-container').innerHTML='<select id="shop-item" onchange="onShopChange()" size="6"><option value="">-- Выбрать --</option>'+items.map((it,i)=>`<option value="${i}" ${i===selectedShopIdx?'selected':''}>${it.name} — ${it.price}₽</option>`).join('')+'</select>';
+            updateShopDisplay();
+            document.querySelectorAll('#shop-tabs button').forEach(btn=>btn.classList.remove('active-tab'));
+            let tn=['bait','lure','reel','line','hook','float','rod','other'],ti=tn.indexOf(shopTab),tabs=document.querySelectorAll('#shop-tabs button');
+            if(ti>=0&&tabs[ti])tabs[ti].classList.add('active-tab');
+        }
+        function updateShopDisplay(){let items=getShopItemsForTab();if(selectedShopIdx<0||selectedShopIdx>=items.length){document.getElementById('shop-unit').textContent='0';document.getElementById('shop-total').textContent='0';document.getElementById('buy-qty').textContent=shopQty;return;}let item=items[selectedShopIdx];document.getElementById('shop-unit').textContent=item.price;document.getElementById('shop-total').textContent=item.price*shopQty;document.getElementById('buy-qty').textContent=shopQty;}
+        function onShopChange(){shopQty=1;document.getElementById('shop-qty').textContent=shopQty;let v=document.getElementById('shop-item').value;selectedShopIdx=v===''?-1:parseInt(v);updateShopDisplay();}
+        function changeQty(d){shopQty+=d;if(shopQty<1)shopQty=1;if(shopQty>99)shopQty=99;document.getElementById('shop-qty').textContent=shopQty;updateShopDisplay();}
+
+        function updateRigPanel(){
+            let rod=getEquippedRod(),rig=rodRigs[rod.id],slotSel=document.getElementById('rig-slot');
+            slotSel.innerHTML='<option value="">-- Слот --</option>';
+            if(rod.tags.includes('П')||rod.tags.includes('К')||rod.tags.includes('Д'))slotSel.innerHTML+='<option value="float">Поплавок</option>';
+            slotSel.innerHTML+='<option value="reel">Катушка</option><option value="line">Леска</option><option value="hook">Крючки</option>';
+            updateRigSelect();let info=[];if(rig.reel)info.push('Кат:'+rig.reel);if(rig.line)info.push('Лес:'+rig.line);if(rig.hook)info.push('Крю:'+rig.hook);if(rig.float)info.push('Поп:'+rig.float);
+            document.getElementById('rig-msg').textContent=info.length>0?'Уст: '+info.join(' '):'Нет оснастки';
+        }
+        function updateRigSelect(){let slot=document.getElementById('rig-slot').value,itemSel=document.getElementById('rig-item');itemSel.innerHTML='<option value="">-- Деталь --</option>';if(!slot)return;for(let[name,data]of Object.entries(gearInv)){if(data.type===slot&&data.count>0)itemSel.innerHTML+=`<option value="${name}">${name} (+${data.bonus})</option>`;}}
+        function equipGear(){let rod=getEquippedRod(),slot=document.getElementById('rig-slot').value,itemName=document.getElementById('rig-item').value;if(!slot||!itemName){document.getElementById('rig-msg').innerHTML='<span class="warn">Выбери слот и деталь</span>';return;}if(!gearInv[itemName]||gearInv[itemName].count<1){document.getElementById('rig-msg').innerHTML='<span class="warn">Нет в инвентаре</span>';return;}if(rodRigs[rod.id][slot]){let old=rodRigs[rod.id][slot];if(gearInv[old])gearInv[old].count++;}rodRigs[rod.id][slot]=itemName;gearInv[itemName].count--;updateUI();drawMap();}
+        function unequipGear(){let rod=getEquippedRod(),slot=document.getElementById('rig-slot').value;if(!slot){document.getElementById('rig-msg').innerHTML='<span class="warn">Выбери слот</span>';return;}if(!rodRigs[rod.id][slot]){document.getElementById('rig-msg').innerHTML='<span class="warn">Слот пуст</span>';return;}let itemName=rodRigs[rod.id][slot];gearInv[itemName].count++;rodRigs[rod.id][slot]=null;updateUI();drawMap();}
+
+        function castOrFish(){
+            if(castDepth===0){if(stamina<5){setFishInfo('Нет сил!',false);return;}stamina-=5;castDepth=targetDepth;if(castDepth>MAP_H-WATER_Y)castDepth=MAP_H-WATER_Y;setFishInfo('🎣 Заброс на '+castDepth+'м...',true);isCasting=true;setTimeout(()=>{if(castDepth>0&&isCasting)tryCatch();},800+Math.random()*2500);}
+            else{castDepth=0;isCasting=false;setFishInfo('Смотано.',false);}
+            updateUI();drawMap();
+        }
+
+        function tryCatch(){
+            if(!castDepth||!isCasting)return;let b=getCurrentBait(),bn=b?b.name:null,poss=[];
+            for(let[fn,d]of Object.entries(fishData)){if(playerX<d.sector[0]||playerX>d.sector[1])continue;if(castDepth<d.depth[0]||castDepth>d.depth[1])continue;if(d.baits.length===0)poss.push({name:fn,weight:d.weight,price:d.price,chance:0.04});else if(bn&&d.baits.includes(bn))poss.push({name:fn,weight:d.weight,price:d.price,chance:1});}
+            if(poss.length===0){setFishInfo('Нет поклёвки.',false);return;}
+            let tc=poss.reduce((s,f)=>s+f.chance,0),roll=Math.random()*tc,cum=0,ch=poss[0];
+            for(let f of poss){cum+=f.chance;if(roll<=cum){ch=f;break;}}
+            let w=parseFloat((Math.random()*(ch.weight[1]-ch.weight[0])+ch.weight[0]).toFixed(2));
+            let bonusMult=1+getLevelBonus(stats.level)/100;
+            let t=Math.floor(w*ch.price*bonusMult);
+            caughtFish.push({name:ch.name,weight:w,price:t});
+            stats.totalFish++;stats.totalMoney+=t;stats.fishTypes[ch.name]=(stats.fishTypes[ch.name]||0)+1;
+            if(w>stats.biggestFish)stats.biggestFish=w;
+            addXP(Math.floor(w*10)+5);
+
+            // Трофейная система
+            let trophyMsg='';
+            let tw=trophyWeights[ch.name];
+            if(tw){
+                if(w>=tw.gold){stats.trophies[ch.name]='gold';trophyMsg=' 🥇ТРОФЕЙ!';}
+                else if(w>=tw.silver&&(!stats.trophies[ch.name]||stats.trophies[ch.name]!=='gold')){stats.trophies[ch.name]='silver';trophyMsg=' 🥈Серебро!';}
+                else if(w>=tw.bronze&&!stats.trophies[ch.name]){stats.trophies[ch.name]='bronze';trophyMsg=' 🥉Бронза!';}
+            }
+
+            setFishInfo('🐟 <b>'+ch.name.toUpperCase()+'</b> '+w.toFixed(2)+'кг 💰'+t+'₽'+trophyMsg,true);
+            if(ch.name!=='лягушка'&&ch.name!=='моллюск'&&b&&b.type==='bait'){playerBaits.splice(selectedBaitIndex,1);if(selectedBaitIndex>=playerBaits.length)selectedBaitIndex=Math.max(0,playerBaits.length-1);}
+            setTimeout(()=>{castDepth=0;isCasting=false;updateUI();drawMap();},1500);
+            updateUI();drawMap();
+        }
+
+        function sellAllFish(){
+            if(caughtFish.length===0){document.getElementById('market-msg').innerHTML='<span class="warn">Нет рыбы.</span>';return;}
+            let s=caughtFish.reduce((a,f)=>a+f.price,0);money+=s;stats.totalSold+=s;
+            document.getElementById('market-msg').innerHTML='Продано <b>'+caughtFish.length+' шт</b> за <span class="gold">'+s+'₽</span>';
+            setFishInfo('💵 Продано за <span class="gold">'+s+'₽</span>',true);
+            caughtFish=[];updateUI();updateMarketUI();
+        }
+
+        function eatFood(){if(foodCount>0){foodCount--;stamina=Math.min(100,stamina+30);setFishInfo('🍞 +30 сил',true);}else setFishInfo('Нет еды!',false);updateUI();}
+        function equipRod(id){rodDefs.forEach(r=>r.equipped=(r.id===id));castDepth=0;isCasting=false;let max=Math.min(getRodStats().length+1,MAP_H-WATER_Y);if(targetDepth>max)targetDepth=max;updateUI();drawMap();}
+        function selectBait(i){selectedBaitIndex=parseInt(i);updateUI();}
+
+        function buyItem(){
+            let items=getShopItemsForTab();
+            if(selectedShopIdx<0||selectedShopIdx>=items.length){document.getElementById('shop-msg').innerHTML='<span class="warn">Выбери товар!</span>';return;}
+            let item=items[selectedShopIdx],tc=item.price*shopQty;
+            if(money<tc){document.getElementById('shop-msg').innerHTML='<span class="warn">Нет денег!</span>';return;}
+            money-=tc;
+            if(item.type==='bait')for(let i=0;i<shopQty;i++)playerBaits.push({name:item.baitName,type:'bait'});
+            else if(item.type==='lure')for(let i=0;i<shopQty;i++)playerBaits.push({name:item.baitName,type:'lure'});
+            else if(item.type==='food')foodCount+=shopQty;
+            else if(item.type==='rod'){let r=rodDefs.find(r=>r.id===item.rodId);if(r)r.owned=true;}
+            else if(item.type==='gear'){if(!gearInv[item.gearName])gearInv[item.gearName]={type:'gear',bonus:0,count:0};gearInv[item.gearName].count+=shopQty;}
+            document.getElementById('shop-msg').innerHTML='<span class="highlight">✓</span> '+item.name+' ×'+shopQty+' ('+tc+'₽)';
+            setFishInfo('🛒 '+item.name+' ×'+shopQty,true);
+            updateUI();
+        }
+
+        function updateUI(){
+            document.getElementById('coords').textContent=playerX;
+            document.getElementById('depth-display').textContent=targetDepth;
+            document.getElementById('target-depth-display').textContent=targetDepth;
+            document.getElementById('money').textContent=money;
+            document.getElementById('stamina').textContent=stamina;
+            document.getElementById('catch-count').textContent=caughtFish.length;
+            document.getElementById('rod-name-top').textContent=getEquippedRod().name;
+            let b=getCurrentBait();
+            document.getElementById('bait-name-top').textContent=b?b.name+(b.type==='lure'?'(мн)':''):'нет';
+            document.getElementById('level-display').textContent=stats.level;
+            document.getElementById('xp-display').textContent=stats.xp+'/'+getXPForLevel(stats.level)+' XP';
+            document.getElementById('level-panel').textContent=stats.level;
+            document.getElementById('xp-panel').textContent=stats.xp+'/'+getXPForLevel(stats.level)+' XP';
+            document.getElementById('xp-bar-fill').style.width=(stats.xp/getXPForLevel(stats.level)*100)+'%';
+            document.getElementById('level-bonus').textContent=getLevelBonus(stats.level);
+            let sr=getRodStats();
+            document.getElementById('rod-stats').innerHTML='Прочн:<span class="gold">'+sr.strength+'</span> Чувств:<span class="gold">'+sr.sens+'</span> Длина:<span class="gold">'+sr.length+'м</span>';
+            let rod=getEquippedRod(),rs=document.getElementById('rod-select');
+            rs.innerHTML=rodDefs.filter(r=>r.owned).map(r=>`<option value="${r.id}" ${r===rod?'selected':''}>${r.name}</option>`).join('');
+            let counts={};playerBaits.forEach(b=>{counts[b.name]=(counts[b.name]||0)+1;});
+            let bs=document.getElementById('bait-select');
+            bs.innerHTML=Object.entries(counts).map(([n,c],i)=>`<option value="${i}" ${i===selectedBaitIndex?'selected':''}>${n}(${c})</option>`).join('');
+            if(playerBaits.length===0)bs.innerHTML='<option>Нет</option>';
+            // Трофеи
+            let tlist=[];for(let[n,t]of Object.entries(stats.trophies)){let medal=t==='gold'?'🥇':t==='silver'?'🥈':'🥉';tlist.push(medal+n);}
+            document.getElementById('trophy-panel').innerHTML=tlist.length>0?tlist.join(' '):'Нет';
+            document.getElementById('trophy-count').textContent=Object.keys(stats.trophies).length;
+            updateRigPanel();
+        }
+
+        document.addEventListener('keydown',function(e){
+            let key=e.key.toLowerCase();
+            if(document.querySelector('.modal-overlay.active')){if(key==='escape'){closeModal();return;}if(e.key==='Enter'&&document.getElementById('promo-input')===document.activeElement){usePromo();return;}return;}
+            if(isCasting&&castDepth>0){if(key===' '){e.preventDefault();castDepth=0;isCasting=false;setFishInfo('Смотано.',false);updateUI();drawMap();}return;}
+            let rk='';if(key==='ф'||key==='a')rk='a';if(key==='в'||key==='d')rk='d';if(key==='у'||key==='e')rk='e';if(key==='й'||key==='q')rk='q';if(key==='ы'||key==='s')rk='s';if(key==='д'||key==='l')rk='l';if(key===' ')rk=' ';if(key==='tab')rk='tab';
+            switch(rk){case'a':if(playerX>0)playerX--;break;case'd':if(playerX<MAP_W-1)playerX++;break;case'q':e.preventDefault();changeTargetDepth(-1);break;case'e':e.preventDefault();interact();break;case' ':e.preventDefault();castOrFish();break;case'tab':e.preventDefault();if(playerBaits.length>0){selectedBaitIndex=(selectedBaitIndex+1)%playerBaits.length;updateUI();}break;case's':if(!e.ctrlKey){e.preventDefault();saveGame();}break;case'l':e.preventDefault();loadGame();break;}
+            updateUI();drawMap();
+        });
+
+        window.addEventListener('load',()=>{
+            let raw=localStorage.getItem(SAVE_KEY)||getCookie('ascii_fish_save');
+            if(raw)try{
+                let d=JSON.parse(decodeURIComponent(raw));
+                playerX=d.playerX;money=d.money;stamina=d.stamina;caughtFish=d.caughtFish||[];foodCount=d.foodCount||0;selectedBaitIndex=d.selectedBaitIndex||0;targetDepth=d.targetDepth||3;
+                stats=d.stats||{totalFish:0,totalMoney:0,promoUsed:[],seasonClaimed:[],fishTypes:{},biggestFish:0,totalSold:0,xp:0,level:1,trophies:{}};
+                if(d.rodDefs)d.rodDefs.forEach(sr=>{let r=rodDefs.find(r=>r.id===sr.id);if(r){r.owned=sr.owned;r.equipped=sr.equipped;}});
+                if(d.rodRigs)rodRigs=d.rodRigs;if(d.gearInv)gearInv=d.gearInv;if(d.playerBaits)playerBaits=d.playerBaits;
+            }catch(e){}
+            updateUI();drawMap();
+        });
+
+        setInterval(()=>{drawMap();},400);
+        updateUI();drawMap();
+    </script>
+</body>
+</html>
